@@ -140,6 +140,60 @@ test.describe("第三者プロジェクトの読み込み（Requirement 16）", 
     expect(pageErrors).toEqual([]);
   });
 
+  test("ツアー切替中に読み込みが失敗した場合、エラーを通知し元の表示を維持する", async ({
+    page,
+  }) => {
+    const tourA: TourConfig = {
+      id: "tour-a",
+      title: "Aコース",
+      description: "",
+      layerIds: ["third-party-base"],
+      pois: [],
+      routes: [],
+    };
+    const tourB: TourConfig = {
+      id: "tour-b",
+      title: "Bコース",
+      description: "",
+      layerIds: ["third-party-base"],
+      pois: [],
+      routes: [],
+    };
+    let merged = mergeTourIntoSheets({}, tourA);
+    merged = mergeTourIntoSheets(merged, tourB);
+
+    await mockPublicProjectSheets(page, {
+      Layers: layersToSheet(projectLayers),
+      Tours: merged.Tours ?? [],
+      POIs: merged.POIs ?? [],
+      Media: merged.Media ?? [],
+      ReferencePapers: merged.ReferencePapers ?? [],
+      Routes: merged.Routes ?? [],
+      RoutePoints: merged.RoutePoints ?? [],
+    });
+
+    const pageErrors: string[] = [];
+    page.on("pageerror", (error) => pageErrors.push(String(error)));
+
+    await page.goto(`/?project=${PROJECT_ID}`);
+    await expect(page.locator(".tour-selector-control__button")).toHaveText("Aコース");
+
+    // 以降のスプレッドシート読み込みをすべて失敗させ、切替時の一時的な
+    // ネットワークエラーを模擬する（後から登録したルートが優先される）。
+    await page.route(
+      (url) => url.hostname === "docs.google.com" && url.pathname.includes("/spreadsheets/"),
+      (route) => route.fulfill({ status: 500, contentType: "text/plain", body: "temporary error" }),
+    );
+
+    await page.locator(".tour-selector-control__button").click();
+    await page.getByText("Bコース", { exact: true }).click();
+
+    await expect(page.locator(".toast")).toBeVisible();
+    await expect(page.locator(".toast")).toContainText("切り替え");
+    await expect(page.locator(".tour-selector-control__button")).toHaveText("Aコース");
+    expect(pageErrors).toEqual([]);
+  });
+
   test("プロジェクトごとにレイヤー選択状態が独立して永続化される（Requirement 16.9）", async ({
     page,
   }) => {

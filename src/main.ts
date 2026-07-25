@@ -476,6 +476,7 @@ async function setupTourSwitching(
       tour = await loadTour(tourId, projectId);
     } catch (error) {
       console.warn(`ツアー "${tourId}" の読み込みに失敗しました`, error);
+      showToast(root, "ツアーの切り替えに失敗しました。もう一度お試しください。");
       return;
     }
 
