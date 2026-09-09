@@ -42,5 +42,27 @@
     "minZoom": 2,
     "maxZoom": 16,
     "defaultVisible": false
+  },
+  {
+    "id": "gsj-geology-tilemap",
+    "name": "地質図",
+    "type": "overlay",
+    "urlTemplate": "https://gbank.gsj.jp/seamless/tilemap/{z}/{y}/{x}.png",
+    "attribution": "産総研地質調査総合センター 20万分の1日本シームレス地質図",
+    "opacity": 0.6,
+    "minZoom": 2,
+    "maxZoom": 13,
+    "defaultVisible": false
+  },
+  {
+    "id": "gsi-ort-old10",
+    "name": "60年代写真",
+    "type": "overlay",
+    "urlTemplate": "https://cyberjapandata.gsi.go.jp/xyz/ort_old10/{z}/{x}/{y}.png",
+    "attribution": "地理院タイル（国土地理院）",
+    "opacity": 0.8,
+    "minZoom": 10,
+    "maxZoom": 17,
+    "defaultVisible": false
   }
 ]
