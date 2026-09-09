@@ -12,7 +12,7 @@ test.describe("URL共有機能（Requirement 13）", () => {
 
     // レイヤー状態を変更してから共有する。
     await page.getByRole("radio", { name: "OpenStreetMap" }).click();
-    await page.locator(".layer-control__checkbox").check();
+    await page.locator(".layer-control__checkbox").first().check();
 
     await page.locator(".share-control__button").click();
     await expect(page.locator(".share-control__feedback")).toBeVisible();
@@ -31,7 +31,7 @@ test.describe("URL共有機能（Requirement 13）", () => {
     await expect(otherPage.getByRole("radio", { name: "OpenStreetMap" })).toHaveClass(
       /layer-control__button--active/,
     );
-    await expect(otherPage.locator(".layer-control__checkbox")).toBeChecked();
+    await expect(otherPage.locator(".layer-control__checkbox").first()).toBeChecked();
     await otherContext.close();
   });
 

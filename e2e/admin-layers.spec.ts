@@ -8,7 +8,7 @@ test.describe("Admin Config Tool: レイヤー編集（Requirement 11, 10）", (
     await page.goto("/admin-tool/");
 
     const items = page.locator(".layer-list-view__item");
-    await expect(items).toHaveCount(4);
+    await expect(items).toHaveCount(6);
     await expect(items.first()).toContainText("地理院地図（標準地図）");
 
     expect(pageErrors).toEqual([]);
@@ -16,7 +16,7 @@ test.describe("Admin Config Tool: レイヤー編集（Requirement 11, 10）", (
 
   test("新規レイヤーを追加すると一覧に反映される", async ({ page }) => {
     await page.goto("/admin-tool/");
-    await expect(page.locator(".layer-list-view__item")).toHaveCount(4);
+    await expect(page.locator(".layer-list-view__item")).toHaveCount(6);
 
     await page.locator(".layer-list-view__add").click();
     await expect(page.locator(".layer-editor-form")).toBeVisible();
@@ -35,7 +35,7 @@ test.describe("Admin Config Tool: レイヤー編集（Requirement 11, 10）", (
     await page.locator(".layer-editor-form__save").click();
 
     await expect(page.locator(".layer-editor-form")).toBeHidden();
-    await expect(page.locator(".layer-list-view__item")).toHaveCount(5);
+    await expect(page.locator(".layer-list-view__item")).toHaveCount(7);
     await expect(page.locator(".layer-list-view__item").last()).toContainText("テストレイヤー");
   });
 
@@ -76,7 +76,7 @@ test.describe("Admin Config Tool: レイヤー編集（Requirement 11, 10）", (
     );
 
     await page.locator(".layer-list-view__item").first().locator(".layer-list-view__delete").click();
-    await expect(page.locator(".layer-list-view__item")).toHaveCount(3);
+    await expect(page.locator(".layer-list-view__item")).toHaveCount(5);
   });
 
   test("プレビューボタンで地図上にタイルが表示される（Requirement 11.5）", async ({ page }) => {

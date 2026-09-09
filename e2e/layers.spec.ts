@@ -24,7 +24,7 @@ test.describe("レイヤー切替（Requirement 2）", () => {
   test("オーバーレイレイヤーを複数同時にON/OFFできる（Requirement 2.3）", async ({ page }) => {
     await page.goto("/");
 
-    const checkbox = page.locator(".layer-control__checkbox");
+    const checkbox = page.locator(".layer-control__checkbox").first();
     await checkbox.check();
     await expect(checkbox).toBeChecked();
 
