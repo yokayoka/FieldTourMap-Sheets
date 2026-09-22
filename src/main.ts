@@ -27,10 +27,35 @@ import { GoogleMapsLinkService } from "./services/googleMapsLinkService";
 import { createGoogleMapsLinkControl } from "./components/googleMapsLinkControl";
 import { createLinkFallbackPanel, type LinkFallbackPanel } from "./components/linkFallbackPanel";
 import { showToast } from "./components/toast";
+import { GeologyLegendService } from "./services/geologyLegendService";
 
 // 初期表示位置は現在地取得（Requirement 1）が成功するまでの暫定フォールバック。
 const DEFAULT_CENTER: L.LatLngExpression = [35.681236, 139.767125];
 const DEFAULT_ZOOM = 15;
+
+// シームレス地質図V2の凡例ポップアップ（Requirement 21）はこのレイヤーID専用。
+const GEOLOGY_LEGEND_LAYER_ID = "aist-geology";
+
+/**
+ * 観察メモ配置モード・Googleマップリンク取得配置モードなど、地図タップを
+ * 専有する複数の独立した機能が同時にタップを処理しようとする競合を避ける
+ * ため、いずれかの配置モードが有効かどうかを共有する（Requirement 21.5）。
+ */
+function createPlacementModeCoordinator(): {
+  setActive(mode: string, active: boolean): void;
+  isAnyActive(): boolean;
+} {
+  const activeModes = new Set<string>();
+  return {
+    setActive(mode: string, active: boolean): void {
+      if (active) activeModes.add(mode);
+      else activeModes.delete(mode);
+    },
+    isAnyActive(): boolean {
+      return activeModes.size > 0;
+    },
+  };
+}
 
 /**
  * 同一ブラウザで異なるproject（またはproject未指定の既定サイト）を閲覧した
@@ -266,6 +291,7 @@ function setupGoogleMapsLinkFeature(
   bottomControls: HTMLElement,
   fallbackPanel: LinkFallbackPanel,
   locationTracking: LocationTrackingHandle,
+  notifyPlacementActive: (active: boolean) => void,
 ): { requestLink: (point: LatLng) => Promise<void> } {
   const googleMapsLinkService = new GoogleMapsLinkService();
 
@@ -290,6 +316,7 @@ function setupGoogleMapsLinkFeature(
       // 操作できなくなるため）。
       if (active) locationTracking.suspendFollow();
       else locationTracking.resumeFollow();
+      notifyPlacementActive(active);
     },
   });
   bottomControls.appendChild(control.root);
@@ -299,6 +326,7 @@ function setupGoogleMapsLinkFeature(
     placementActive = false;
     control.setActive(false);
     locationTracking.resumeFollow();
+    notifyPlacementActive(false);
     void requestLink({ lat: event.latlng.lat, lng: event.latlng.lng });
   });
 
@@ -320,6 +348,7 @@ function setupObservationMemos(
   bottomControls: HTMLElement,
   storageKeySuffix: string,
   locationTracking: LocationTrackingHandle,
+  notifyPlacementActive: (active: boolean) => void,
 ): void {
   const store = new ObservationMemoStore({ storageKey: MEMO_STORAGE_KEY + storageKeySuffix });
   let memoMarkers: L.Marker[] = [];
@@ -366,6 +395,7 @@ function setupObservationMemos(
       // 操作できなくなるため）。
       if (active) locationTracking.suspendFollow();
       else locationTracking.resumeFollow();
+      notifyPlacementActive(active);
     },
     onExportCsv: () => downloadTextFile("observation-memos.csv", store.exportAsCsv(), "text/csv"),
     onExportGeoJson: () =>
@@ -384,7 +414,43 @@ function setupObservationMemos(
     placementActive = false;
     memoControl.setPlacementActive(false);
     locationTracking.resumeFollow();
+    notifyPlacementActive(false);
     memoPanel.showCreateForm({ lat: event.latlng.lat, lng: event.latlng.lng });
+  });
+}
+
+/**
+ * `aist-geology`オーバーレイがON、かつ他の地図タップ機能（観察メモ配置・
+ * Googleマップリンク取得配置）が有効でない場合に限り、地図タップ地点の
+ * 産総研シームレス地質図V2の凡例情報をポップアップ表示する（Requirement 21）。
+ */
+function setupGeologyLegendFeature(
+  map: L.Map,
+  layerManager: LayerManager,
+  isPlacementModeActive: () => boolean,
+): void {
+  const geologyLegendService = new GeologyLegendService();
+
+  map.on("click", (event: L.LeafletMouseEvent) => {
+    if (isPlacementModeActive()) return;
+    if (
+      !layerManager.getActiveLayerState().overlayLayerIds.includes(GEOLOGY_LEGEND_LAYER_ID)
+    ) {
+      return;
+    }
+
+    const latlng = event.latlng;
+    void geologyLegendService.fetchLegendAt({ lat: latlng.lat, lng: latlng.lng }).then((legend) => {
+      // データが存在しない地点、または通信エラー時はポップアップを出さない
+      // （Requirement 21.3）。
+      if (!legend) return;
+
+      const content = document.createElement("div");
+      content.className = "geology-legend-popup";
+      content.textContent = legend.title;
+
+      L.popup().setLatLng(latlng).setContent(content).openOn(map);
+    });
   });
 }
 
@@ -604,6 +670,10 @@ export async function initializeMap(
 
   const locationTracking = setupLocationTracking(map, bottomControls);
 
+  // 観察メモ配置モード・Googleマップリンク取得配置モードのいずれかが
+  // 有効な間は、地質凡例ポップアップ（Requirement 21.5）を抑止する。
+  const placementModeCoordinator = createPlacementModeCoordinator();
+
   // projectIdが指定されている場合は認証なしの公開スプレッドシート読み込み
   // （Requirement 16）へ、指定されない場合は従来通り静的JSON設定ファイルへ
   // 委譲する（ConfigLoader内部で分岐）。
@@ -617,7 +687,17 @@ export async function initializeMap(
   const layerControl = createLayerControl(layers, layerManager);
   bottomControls.appendChild(layerControl.root);
   setupPrecacheControl(map, layerManager, layers, layerControl.root, offlineCacheService);
-  setupObservationMemos(map, root, bottomControls, storageKeySuffix, locationTracking);
+
+  // Leafletは1回のクリックに対し、登録済みの`map.on("click", ...)`ハンドラを
+  // 登録順に同期的に呼び出す。観察メモ配置モード等のハンドラは、自身の
+  // クリックとして処理を確定した時点でplacementModeCoordinatorを同期的に
+  // クリアするため、地質凡例ハンドラは他の配置モードハンドラより先に
+  // 登録し、コーディネーターがクリアされる前に状態を確認できるようにする
+  // 必要がある（Requirement 21.5）。
+  setupGeologyLegendFeature(map, layerManager, placementModeCoordinator.isAnyActive);
+  setupObservationMemos(map, root, bottomControls, storageKeySuffix, locationTracking, (active) =>
+    placementModeCoordinator.setActive("memo", active),
+  );
 
   // クリップボードAPI等が使えない/失敗した環境向けの手動コピー用UI
   // （Requirement 14.6）。共有機能・Googleマップリンク取得機能で共用する。
@@ -630,6 +710,7 @@ export async function initializeMap(
     bottomControls,
     fallbackPanel,
     locationTracking,
+    (active) => placementModeCoordinator.setActive("googleMapsLink", active),
   );
 
   // ツアー選択・POI/ルート描画・（提案としての）レイヤー構成の切替

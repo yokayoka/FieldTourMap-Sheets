@@ -77,3 +77,11 @@ export interface GoogleMapsLinkParams {
   lat: number;
   lng: number;
 }
+
+export interface GeologyLegend {
+  title: string;
+  symbol: string;
+  formationAge: string;
+  lithology: string;
+  colorHex: string;
+}

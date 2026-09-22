@@ -564,3 +564,9 @@ body,
   background: #fff;
   color: #111;
 }
+
+/* シームレス地質図V2オーバーレイのクリック凡例ポップアップ（Requirement 21） */
+.geology-legend-popup {
+  font-size: 14px;
+  max-width: 220px;
+}
