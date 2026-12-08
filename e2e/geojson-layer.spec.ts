@@ -176,4 +176,50 @@ test.describe("GeoJSONタイルのオーバーレイ（Requirement 22）", () =>
     });
     expect(hasFanColor).toBe(true);
   });
+
+  test("ON時に地図をタップすると、その地点の地形分類名をポップアップ表示する（Requirement 22.7）", async ({
+    page,
+  }) => {
+    await mockLandformTiles(page);
+    await page.goto(viewUrl("gsi-landform"));
+    await expect(
+      page.locator(".geojson-tile-layer canvas.leaflet-tile[data-feature-count='1']"),
+    ).toHaveCount(1);
+
+    // 地図の中心＝CENTER（扇状地ポリゴンの中心）をタップする
+    await page.locator("#map").click();
+
+    await expect(page.locator(".landform-popup")).toHaveText("扇状地");
+  });
+
+  test("地物のない地点・OFF時・観察メモ配置モード中はポップアップを表示しない（22.7, 22.8）", async ({
+    page,
+  }) => {
+    await mockLandformTiles(page);
+    await page.goto(viewUrl("gsi-landform"));
+    await expect(
+      page.locator(".geojson-tile-layer canvas.leaflet-tile[data-feature-count='1']"),
+    ).toHaveCount(1);
+    const mapBox = (await page.locator("#map").boundingBox())!;
+    const center = { x: mapBox.width / 2, y: mapBox.height / 2 };
+
+    // ポリゴンの外側（中心から右へ150px ≒ 500m）
+    await page.locator("#map").click({ position: { x: center.x + 150, y: center.y } });
+    await page.waitForTimeout(300);
+    await expect(page.locator(".landform-popup")).toHaveCount(0);
+
+    // 観察メモ配置モード中
+    await page.locator(".memo-control__toggle").click();
+    await page.locator("#map").click({ position: center });
+    await page.waitForTimeout(300);
+    await expect(page.locator(".landform-popup")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+
+    // OFF時
+    await page.reload();
+    await page.getByRole("checkbox", { name: "地理院地形分類" }).uncheck();
+    await page.locator("#map").click({ position: center });
+    await page.waitForTimeout(300);
+    await expect(page.locator(".landform-popup")).toHaveCount(0);
+  });
 });

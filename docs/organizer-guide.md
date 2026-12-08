@@ -41,7 +41,23 @@
 - **minZoom / maxZoom**: タイル配信元が対応するズーム範囲
 - **defaultVisible**: 参加者が最初にアプリを開いたときに表示するか（`true`/`false`。スプレッドシート上で `TRUE`/`FALSE` に変換されてもよい）
 
-`base` のレイヤーが少なくとも 1 つ必要である。タイル URL に `{z}/{x}/{y}` が無い等、形式が不正なレイヤーがあると読み込み時にエラーになる。
+`base` のレイヤーが少なくとも 1 つ必要である。タイル URL に `{z}/{x}/{y}` が無い等、形式が不正なレイヤーがあると読み込み時にエラーになる。URL の前後に紛れ込んだ空白・タブは自動的に取り除かれる。
+
+#### GeoJSON タイル（地理院の地形分類など）
+
+`urlTemplate` が `.geojson` で終わるレイヤーは、画像ではなく GeoJSON タイルとして読み込み、アプリ上で塗り分けて表示する。列の追加は不要。
+
+国土地理院の地形分類（自然地形）タイルは、次の 1 行で追加できる。
+
+| id | name | type | urlTemplate | attribution | opacity | minZoom | maxZoom | defaultVisible |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| gsi-landform | 地理院地形分類 | overlay | `https://cyberjapandata.gsi.go.jp/xyz/experimental_landformclassification1/{z}/{x}/{y}.geojson` | 地理院タイル（国土地理院） | 0.6 | 15 | 16 | FALSE |
+
+- 国土地理院の[凡例対応表](https://www.gsi.go.jp/bousaichiri/bousaichiri41017.html)の 22 分類の配色で塗り分けられ、地図をタップするとその地点の分類名（例:「扇状地」）が表示される。
+- データがあるのはズーム 14〜16 で、整備されていない地域は何も表示されない。ズーム 14 のタイルは 1 枚 600KB を超えることがあるため、`minZoom` は 15 を推奨する。
+- `maxZoom` を 16 より大きくした場合、それより拡大した表示ではズーム 16 のデータが拡大表示される。
+- GeoJSON タイルはオフライン用のキャッシュ対象外である（電波のない場所では表示されない）。
+- 地理院の地形分類以外の GeoJSON タイルは、単色（青）で描画される。
 
 ### ツアー・見学ポイント・ルート
 

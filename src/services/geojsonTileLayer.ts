@@ -92,6 +92,8 @@ function drawGeometry(
  * （Requirement 22）。新規npm依存を追加せず、L.GridLayerを拡張して実装する。
  */
 export class GeoJsonTileLayer extends L.GridLayer {
+  /** 国土地理院の地形分類（自然地形）タイルか（タップ時の分類名表示に用いる）。 */
+  readonly isLandformClassification: boolean;
   private readonly source: GeoJsonTileSource;
   private readonly colorOf: FeatureColorFn;
   private readonly nativeMaxZoom: number;
@@ -112,6 +114,7 @@ export class GeoJsonTileLayer extends L.GridLayer {
       tileSize: TILE_SIZE,
       className: "geojson-tile-layer",
     });
+    this.isLandformClassification = isLandform;
     this.source = source;
     this.colorOf = isLandform ? landformColor : () => DEFAULT_FEATURE_COLOR;
     this.nativeMaxZoom = nativeMaxZoom;

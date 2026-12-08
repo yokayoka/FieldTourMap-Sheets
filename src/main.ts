@@ -29,6 +29,8 @@ import { createGoogleMapsLinkControl } from "./components/googleMapsLinkControl"
 import { createLinkFallbackPanel, type LinkFallbackPanel } from "./components/linkFallbackPanel";
 import { showToast } from "./components/toast";
 import { GeologyLegendService } from "./services/geologyLegendService";
+import { GeoJsonTileLayer } from "./services/geojsonTileLayer";
+import { lookupLandformClass } from "./services/landformClassification";
 
 // 初期表示位置は現在地取得（Requirement 1）が成功するまでの暫定フォールバック。
 const DEFAULT_CENTER: L.LatLngExpression = [35.681236, 139.767125];
@@ -457,6 +459,46 @@ function setupGeologyLegendFeature(
   });
 }
 
+/**
+ * 地形分類（自然地形）オーバーレイ表示中に地図をタップすると、その地点の
+ * 地形分類名をポップアップ表示する（Requirement 22.7）。配置モード中は抑止
+ * する（22.8）。地質凡例と同じく、観察メモ・Googleマップリンクのクリック
+ * ハンドラより先に登録すること（setupGeologyLegendFeatureのコメント参照）。
+ */
+function setupLandformPopupFeature(
+  map: L.Map,
+  layerManager: LayerManager,
+  isPlacementModeActive: () => boolean,
+): void {
+  map.on("click", (event: L.LeafletMouseEvent) => {
+    if (isPlacementModeActive()) return;
+    const landformLayers = layerManager
+      .getVisibleOverlayLayers()
+      .filter(
+        (layer): layer is GeoJsonTileLayer =>
+          layer instanceof GeoJsonTileLayer && layer.isLandformClassification,
+      );
+    if (landformLayers.length === 0) return;
+
+    const latlng = event.latlng;
+    const zoom = map.getZoom();
+    void Promise.all(landformLayers.map((layer) => layer.featureAt(latlng, zoom))).then(
+      (features) => {
+        const name = features
+          .map((feature) => lookupLandformClass(feature?.properties?.code as string | undefined))
+          .find((landformClass) => landformClass !== undefined)?.name;
+        // 地物のない地点・凡例対応表にないコードではポップアップを出さない。
+        if (!name) return;
+
+        const content = document.createElement("div");
+        content.className = "landform-popup";
+        content.textContent = name;
+        L.popup().setLatLng(latlng).setContent(content).openOn(map);
+      },
+    );
+  });
+}
+
 interface TourSwitchingHandle {
   getCurrentTourId: () => string | undefined;
   getOverlay: () => PoiRouteOverlay | null;
@@ -699,6 +741,7 @@ export async function initializeMap(
   // 登録し、コーディネーターがクリアされる前に状態を確認できるようにする
   // 必要がある（Requirement 21.5）。
   setupGeologyLegendFeature(map, layerManager, placementModeCoordinator.isAnyActive);
+  setupLandformPopupFeature(map, layerManager, placementModeCoordinator.isAnyActive);
   setupObservationMemos(map, root, bottomControls, storageKeySuffix, locationTracking, (active) =>
     placementModeCoordinator.setActive("memo", active),
   );

@@ -254,4 +254,17 @@ describe("LayerManager", () => {
     expect(manager.getActiveLayerState().overlayLayerIds).toEqual([]);
     expect(map.removed).toHaveLength(0);
   });
+  it("returns the layer instances of currently visible overlays", () => {
+    const { manager, map } = createManager();
+    expect(manager.getVisibleOverlayLayers()).toEqual([]);
+
+    manager.toggleOverlay("aist-geology", true);
+    const visible = manager.getVisibleOverlayLayers();
+    expect(visible).toHaveLength(1);
+    // 地図に追加された2つ目のインスタンス（1つ目はベースレイヤー）と同一
+    expect(visible[0]).toBe(map.added[1]);
+
+    manager.toggleOverlay("aist-geology", false);
+    expect(manager.getVisibleOverlayLayers()).toEqual([]);
+  });
 });

@@ -565,8 +565,10 @@ body,
   color: #111;
 }
 
-/* シームレス地質図V2オーバーレイのクリック凡例ポップアップ（Requirement 21） */
-.geology-legend-popup {
+/* シームレス地質図V2・地形分類（自然地形）オーバーレイのクリックポップアップ
+   （Requirement 21, 22.7） */
+.geology-legend-popup,
+.landform-popup {
   font-size: 14px;
   max-width: 220px;
 }

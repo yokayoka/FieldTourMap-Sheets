@@ -170,4 +170,9 @@ export class LayerManager {
       overlayLayerIds: Array.from(this.overlayInstances.keys()),
     };
   }
+
+  /** 表示中のオーバーレイのレイヤーインスタンス（タップ時の地物問い合わせ等に用いる）。 */
+  getVisibleOverlayLayers(): L.Layer[] {
+    return Array.from(this.overlayInstances.values());
+  }
 }
