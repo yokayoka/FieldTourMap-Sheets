@@ -20,6 +20,7 @@ import { createTourSelectorControl } from "./components/tourSelectorControl";
 import { createTourSelectorPanel } from "./components/tourSelectorPanel";
 import type { LatLng, LayerDefinition, ObservationMemo } from "./types/config";
 import { downloadTextFile } from "./utils/downloadTextFile";
+import { resolveProjectSource, type ProjectSource } from "./utils/projectSource";
 import { readSelectedTourId, writeSelectedTourId } from "./utils/tourSelection";
 import { ShareLinkService } from "./services/shareLinkService";
 import { createShareControl } from "./components/shareControl";
@@ -60,10 +61,11 @@ function createPlacementModeCoordinator(): {
 /**
  * 同一ブラウザで異なるproject（またはproject未指定の既定サイト）を閲覧した
  * 際に、観察メモ・レイヤー選択・ツアー選択が混在しないようにする
- * （Requirement 16.9）。project未指定時は空文字列（既存キーのまま）。
+ * （Requirement 16.9）。既定と異なるprojectが明示指定された場合のみ
+ * サフィックスを付け、それ以外は空文字列（既存キーのまま）。
  */
-function projectStorageKeySuffix(projectId: string | undefined): string {
-  return projectId ? `.project.${projectId}` : "";
+function projectStorageKeySuffix(explicitProjectId: string | undefined): string {
+  return explicitProjectId ? `.project.${explicitProjectId}` : "";
 }
 
 export function mountApp(root: HTMLElement): void {
@@ -237,7 +239,7 @@ function setupShareControl(
   topControls: HTMLElement,
   shareLinkService: ShareLinkService,
   fallbackPanel: LinkFallbackPanel,
-  projectId: string | undefined,
+  explicitProjectId: string | undefined,
 ): void {
   const control = createShareControl({
     onShare: async () => {
@@ -254,7 +256,8 @@ function setupShareControl(
         overlayLayerIds: layerState.overlayLayerIds,
         ...(poiId ? { poiId } : {}),
         ...(tourId ? { tourId } : {}),
-        ...(projectId ? { projectId } : {}),
+        // 既定のスプレッドシート表示中はprojectを含めない（Requirement 16.8）。
+        ...(explicitProjectId ? { projectId: explicitProjectId } : {}),
       });
 
       if (await shareLinkService.shareViaWebShareApi(url)) {
@@ -481,13 +484,14 @@ async function setupTourSwitching(
   layerControl: LayerControl,
   requestGoogleMapsLink: (point: LatLng) => Promise<void>,
   initial: TourSwitchingInitialState,
-  projectId: string | undefined,
+  projectSource: ProjectSource,
 ): Promise<TourSwitchingHandle> {
-  const storageKeySuffix = projectStorageKeySuffix(projectId);
+  const { spreadsheetId } = projectSource;
+  const storageKeySuffix = projectStorageKeySuffix(projectSource.explicitProjectId);
 
   let availableTours: { id: string; title: string }[] = [];
   try {
-    availableTours = await listAvailableTours(projectId);
+    availableTours = await listAvailableTours(spreadsheetId);
   } catch (error) {
     console.warn("ツアー一覧の取得に失敗しました", error);
   }
@@ -539,7 +543,7 @@ async function setupTourSwitching(
   ): Promise<void> {
     let tour;
     try {
-      tour = await loadTour(tourId, projectId);
+      tour = await loadTour(tourId, spreadsheetId);
     } catch (error) {
       console.warn(`ツアー "${tourId}" の読み込みに失敗しました`, error);
       showToast(root, "ツアーの切り替えに失敗しました。もう一度お試しください。");
@@ -597,14 +601,14 @@ async function setupTourSwitching(
     (isKnownTour(persistedTourId) ? persistedTourId : undefined) ??
     availableTours[0].id;
 
-  // 初期読み込み時にPOI範囲へ再センタリングするのは、`?project=`で読み込んだ
-  // 第三者プロジェクト（DEFAULT_CENTERが無関係な地点になりうる）かつ、共有URL
-  // による明示的なビュー指定が無い場合に限る。既定の静的サンプルはDEFAULT_
-  // CENTER付近に置かれている前提のため、この対象からは除外し既存の見た目を
-  // 変えない。
+  // 初期読み込み時にPOI範囲へ再センタリングするのは、スプレッドシート（既定ID
+  // または`?project=`）から読み込んだプロジェクト（DEFAULT_CENTERが無関係な
+  // 地点になりうる）かつ、共有URLによる明示的なビュー指定が無い場合に限る。
+  // 予備の静的サンプルはDEFAULT_CENTER付近に置かれている前提のため、この対象
+  // からは除外し既存の見た目を変えない。
   await selectTour(initialTourId, {
     poiId: initial.poiId,
-    centerOnPois: !initial.hasSharedView && projectId !== undefined,
+    centerOnPois: !initial.hasSharedView && spreadsheetId !== undefined,
   });
 
   // 共有URLに明示的なレイヤー構成が含まれていた場合は、ツアーの提案より
@@ -632,9 +636,9 @@ async function setupTourSwitching(
 export async function initializeMap(
   root: HTMLElement,
   mapContainer: HTMLElement,
-  projectId?: string,
+  projectSource: ProjectSource = {},
 ): Promise<void> {
-  const storageKeySuffix = projectStorageKeySuffix(projectId);
+  const storageKeySuffix = projectStorageKeySuffix(projectSource.explicitProjectId);
 
   // 共有URL（Requirement 13）にビュー状態が含まれていれば復元する。
   // 不正・破損したURLの場合はdecode()がnullを返し、通常の初期表示に
@@ -674,10 +678,10 @@ export async function initializeMap(
   // 有効な間は、地質凡例ポップアップ（Requirement 21.5）を抑止する。
   const placementModeCoordinator = createPlacementModeCoordinator();
 
-  // projectIdが指定されている場合は認証なしの公開スプレッドシート読み込み
-  // （Requirement 16）へ、指定されない場合は従来通り静的JSON設定ファイルへ
-  // 委譲する（ConfigLoader内部で分岐）。
-  const layers = await loadLayers(projectId);
+  // スプレッドシートID（既定IDまたは`?project=`）がある場合は認証なしの公開
+  // スプレッドシート読み込み（Requirement 16）へ、ない場合は予備の静的JSON
+  // 設定ファイルへ委譲する（ConfigLoader内部で分岐）。
+  const layers = await loadLayers(projectSource.spreadsheetId);
   const layerManager = new LayerManager({
     map,
     layers,
@@ -732,7 +736,7 @@ export async function initializeMap(
         : undefined,
       hasSharedView: sharedState !== null,
     },
-    projectId,
+    projectSource,
   );
 
   setupShareControl(
@@ -743,7 +747,7 @@ export async function initializeMap(
     topControls,
     shareLinkService,
     fallbackPanel,
-    projectId,
+    projectSource.explicitProjectId,
   );
 }
 
@@ -752,16 +756,18 @@ if (appRoot) {
   mountApp(appRoot);
   const mapContainer = appRoot.querySelector<HTMLDivElement>("#map");
   if (mapContainer) {
-    // URLの`project`パラメータで、認証なしの公開スプレッドシート読み込み
-    // （Requirement 16）へ切り替える。指定されない場合は既存の静的JSON
-    // 設定ファイルを読み込む従来通りの動作。
-    const projectId = new URLSearchParams(location.search).get("project") ?? undefined;
-    initializeMap(appRoot, mapContainer, projectId).catch((error: unknown) => {
+    // 既定のスプレッドシートID（VITE_DEFAULT_PROJECT_ID）とURLの`project`
+    // パラメータから読み込み元を決める（Requirement 16.1, 16.5, 16.10）。
+    const projectSource = resolveProjectSource(
+      location.search,
+      import.meta.env.VITE_DEFAULT_PROJECT_ID,
+    );
+    initializeMap(appRoot, mapContainer, projectSource).catch((error: unknown) => {
       console.error("アプリの初期化に失敗しました", error);
       showFatalError(
         appRoot,
-        projectId
-          ? "プロジェクトの読み込みに失敗しました。URLのproject指定や、スプレッドシートが「ウェブに公開」されているかを確認してください。"
+        projectSource.spreadsheetId
+          ? "プロジェクトの読み込みに失敗しました。スプレッドシートIDの指定や、スプレッドシートが「ウェブに公開」されているかを確認してください。"
           : "アプリの初期化に失敗しました。しばらくしてから再度お試しください。",
       );
     });

@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { layersToSheet, mergeTourIntoSheets } from "../src/services/googleSheetsRowMapping";
 import type { LayerDefinition, TourConfig } from "../src/types/config";
+import { rowsToCsvText } from "./support/csv";
 
 const PROJECT_ID = "third-party-project-sheet-id";
 
@@ -40,15 +41,6 @@ const projectTour: TourConfig = {
   ],
   routes: [],
 };
-
-/** シート行(string[][])をGoogleの公開CSVエンドポイント相当のCSVテキストへ変換する。 */
-function rowsToCsvText(rows: string[][]): string {
-  return rows
-    .map((row) =>
-      row.map((cell) => (/[,"\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell)).join(","),
-    )
-    .join("\n");
-}
 
 /** `project`パラメータで読み込む公開スプレッドシートの内容をルートインターセプトで模擬する。 */
 async function mockPublicProjectSheets(
