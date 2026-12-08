@@ -1,8 +1,10 @@
-# Field Tour
+# Field Tour（FieldTourMap-Sheets）
+
+> 本リポジトリは、安定版 [FieldTourMap](https://github.com/yokayoka/FieldTourMap) から派生した実験用フォークです。主催者向けの管理ツール（Admin Config Tool）を削除し、レイヤー・ツアーのデータは原則として Google スプレッドシートで定義します。
 
 地理学・地質学の野外教育向けWebGISアプリ。スマートフォンで運用でき、GNSSによる現在地表示、Leafletベースの複数レイヤー切替、見学ポイント（POI）ごとの写真・動画・参考文献リンク表示、観察メモの記録、オフラインタイルキャッシュ、URL共有機能、複数実習ツアーの切替に対応する。GitHub Pagesの静的ホスティングのみで動作する。
 
-- 本番環境: https://yokayoka.github.io/FieldTourMap/
+- 本番環境: https://yokayoka.github.io/FieldTourMap-Sheets/
 
 ## 作成の動機
 私は巡検 (field tour)が大好です。私自身は地形学が専門ですが、学生や研究仲間とともにテーマを決めて、野外で議論をするのは本当に楽しいと思います。地形学の巡検に関しては航空レーザー測量による高解像度の標高データとそれから作成された詳細な各種の微地形図が公開されるようになり、現地の現象と微地形データを照合することで謎解きをすることの楽しさが、ますます深まりつつあります。ただし、巡検の準備はなかなか大変です。対象地域の地質図や地形図、関連する論文をコピーして人数分の資料を準備するのですが、現地に行ってからデータの不足を認識することもしばしばあります。
@@ -13,7 +15,7 @@
 | ドキュメント | 内容 |
 | --- | --- |
 | [SECURITY.md](./SECURITY.md) | セキュリティ・プライバシー方針 |
-| [docs/organizer-guide.md](./docs/organizer-guide.md) | 主催者向け: Admin Config Toolの使い方、設定反映の手順 |
+| [docs/organizer-guide.md](./docs/organizer-guide.md) | 主催者向け: Googleスプレッドシートでのデータ作成・公開の手順 |
 | [docs/developer-guide.md](./docs/developer-guide.md) | 開発者向け: 環境構築・テスト・デプロイ手順 |
 
 ## クイックスタート

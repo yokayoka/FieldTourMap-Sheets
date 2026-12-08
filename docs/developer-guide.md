@@ -12,22 +12,20 @@
 ### セットアップ
 
 ```
-git clone https://github.com/yokayoka/FieldTourMap.git
-cd FieldTourMap
+git clone https://github.com/yokayoka/FieldTourMap-Sheets.git
+cd FieldTourMap-Sheets
 npm install
 ```
 
 ### 開発サーバー起動
 
-参加者向けMap Viewer・Admin Config Tool（レイヤー編集/ツアー編集）はいずれも同じVite開発サーバーから配信される（マルチページ構成、`vite.config.ts`の`build.rollupOptions.input`参照）。
+本フォークでは主催者向けのAdmin Config Toolを削除したため、Vite開発サーバーが配信するのは参加者向けMap Viewerのみである。
 
 ```
 npm run dev
 ```
 
 - Map Viewer: `http://localhost:5173/`
-- Admin Config Tool（レイヤー編集）: `http://localhost:5173/admin-tool/index.html`
-- Admin Config Tool（ツアー編集）: `http://localhost:5173/admin-tool/tour-editor.html`
 
 GNSS（現在地取得）を試す場合はブラウザの位置情報許可が必要。`localhost`はセキュアコンテキスト扱いのため、HTTPSでなくても`navigator.geolocation`が利用できる。
 
@@ -59,7 +57,7 @@ npm run build     # tsc + vite build。dist/ に静的ファイル一式を出�
 npm run preview   # ビルド成果物をローカルで配信して確認
 ```
 
-`vite.config.ts`の`base`はビルド時のみ本番のGitHub Pagesサブパス（`/FieldTourMap/`）に切り替わる（Requirement 12.4）。開発サーバー起動時は`base: "/"`のままなので、本番相当のパス構成で確認したい場合は`npm run build && npm run preview`を使う。
+`vite.config.ts`の`base`はビルド時のみ本番のGitHub Pagesサブパス（`/FieldTourMap-Sheets/`）に切り替わる（Requirement 12.4）。開発サーバー起動時は`base: "/"`のままなので、本番相当のパス構成で確認したい場合は`npm run build && npm run preview`を使う。
 
 ## デプロイ
 
@@ -87,15 +85,13 @@ GitHubリポジトリの「Actions」タブから該当ワークフローを選�
 
 ## 本番URL
 
-- Map Viewer: `https://yokayoka.github.io/FieldTourMap/`
-- Admin Config Toolはローカル専用（GitHub Pagesには公開しない設計。詳細は[organizer-guide.md](./organizer-guide.md)参照）
+- Map Viewer: `https://yokayoka.github.io/FieldTourMap-Sheets/`
 
 ## プロジェクト構成
 
 ディレクトリ構成の要点:
 
 - `src/`: 参加者向けMap Viewer（SPA）のソース
-- `admin-tool/`: 主催者向けAdmin Config Toolのソース（`src/`の型・サービスを一部共有利用）
-- `public/config/`: レイヤー定義・ツアー定義のJSON設定ファイル（実行時にfetchされる）
+- `public/config/`: 予備のレイヤー定義・ツアー定義JSON（既定のスプレッドシートIDが未設定の場合のみ実行時にfetchされる）
 - `public/sw.js`: 地図タイルをcache-first-with-network-fallbackでキャッシュするService Worker
 - `e2e/`: Playwright E2Eテスト
