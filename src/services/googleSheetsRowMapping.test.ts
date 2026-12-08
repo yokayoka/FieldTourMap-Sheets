@@ -113,6 +113,15 @@ describe("layersToSheet / sheetToLayers", () => {
     expect(result[0].defaultVisible).toBe(true);
     expect(result[1].defaultVisible).toBe(false);
   });
+
+  it("trims whitespace and tabs pasted around urlTemplate (Requirement 22.9)", () => {
+    // 実際の主催者シートで、URLセルの先頭にタブ文字が混入していた。
+    const rows = [
+      ["id", "name", "type", "urlTemplate", "attribution", "opacity", "minZoom", "maxZoom", "defaultVisible"],
+      ["landform", "地形分類", "overlay", "\thttps://example.com/{z}/{x}/{y}.geojson \n", "国土地理院", "0.6", "15", "16", "FALSE"],
+    ];
+    expect(sheetToLayers(rows)[0].urlTemplate).toBe("https://example.com/{z}/{x}/{y}.geojson");
+  });
 });
 
 describe("mergeTourIntoSheets / extractTourFromSheets", () => {

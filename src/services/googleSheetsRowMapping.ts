@@ -90,7 +90,9 @@ export function sheetToLayers(rows: string[][]): LayerDefinition[] {
     id: row.id,
     name: row.name,
     type: row.type as LayerType,
-    urlTemplate: row.urlTemplate,
+    // セルへのコピー＆ペーストで前後にタブ・空白が紛れ込むことがあるため除去する
+    // （Requirement 22.9）。
+    urlTemplate: row.urlTemplate.trim(),
     attribution: row.attribution,
     opacity: Number(row.opacity),
     minZoom: Number(row.minZoom),
