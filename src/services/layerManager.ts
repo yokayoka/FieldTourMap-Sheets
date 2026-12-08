@@ -1,5 +1,7 @@
 import L from "leaflet";
 import type { LayerDefinition } from "../types/config";
+import { detectTileFormat } from "../utils/tileFormat";
+import { GeoJsonTileLayer } from "./geojsonTileLayer";
 
 export interface MapLike {
   addLayer(layer: L.Layer): void;
@@ -22,6 +24,12 @@ export interface LayerManagerOptions {
 export const DEFAULT_STORAGE_KEY = "fieldtour.layerState.v1";
 
 function defaultCreateLayer(definition: LayerDefinition): L.Layer {
+  // `.geojson`で終わるURLはGeoJSONタイルとしてCanvasに描画する（Requirement 22.1）。
+  // 取得失敗・データなしのタイルは何も描かないため、下記の灰色表示は行わない（22.6）。
+  if (detectTileFormat(definition.urlTemplate) === "geojson") {
+    return new GeoJsonTileLayer(definition);
+  }
+
   const layer = L.tileLayer(definition.urlTemplate, {
     attribution: definition.attribution,
     opacity: definition.opacity,

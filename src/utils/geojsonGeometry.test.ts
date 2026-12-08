@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { lngLatToTilePixel, pointInGeometry, type Geometry } from "./geojsonGeometry";
+import {
+  lngLatToTileCoords,
+  lngLatToTilePixel,
+  pointInGeometry,
+  type Geometry,
+} from "./geojsonGeometry";
 
 describe("lngLatToTilePixel", () => {
   it("ズーム0の唯一のタイルで、経緯度0,0は中心(128,128)になる", () => {
@@ -19,6 +24,23 @@ describe("lngLatToTilePixel", () => {
     const [px, py] = lngLatToTilePixel(0, 0, { z: 1, x: 1, y: 0 });
     expect(px).toBeCloseTo(0);
     expect(py).toBeCloseTo(256);
+  });
+});
+
+describe("lngLatToTileCoords", () => {
+  it("経緯度を含むタイル番号を返す", () => {
+    expect(lngLatToTileCoords(0, 0, 1)).toEqual({ z: 1, x: 1, y: 1 });
+    // 前回の調査で取得した能登付近のz15タイル（37.40N, 137.03E）
+    expect(lngLatToTileCoords(137.03, 37.4, 15)).toEqual({ z: 15, x: 28856, y: 12708 });
+  });
+
+  it("タイル内ピクセル座標と整合する（0〜256の範囲に入る）", () => {
+    const coords = lngLatToTileCoords(136.9, 37.4, 16);
+    const [px, py] = lngLatToTilePixel(136.9, 37.4, coords);
+    expect(px).toBeGreaterThanOrEqual(0);
+    expect(px).toBeLessThan(256);
+    expect(py).toBeGreaterThanOrEqual(0);
+    expect(py).toBeLessThan(256);
   });
 });
 

@@ -32,13 +32,25 @@ export interface TileCoords {
 
 export const TILE_SIZE = 256;
 
-/** 経緯度を、指定タイルの左上を原点とするピクセル座標（Webメルカトル）に変換する。 */
-export function lngLatToTilePixel(lng: number, lat: number, tile: TileCoords): [number, number] {
-  const worldSize = TILE_SIZE * 2 ** tile.z;
+/** 経緯度をズームzの世界ピクセル座標（Webメルカトル、左上原点）に変換する。 */
+function lngLatToWorldPixel(lng: number, lat: number, z: number): [number, number] {
+  const worldSize = TILE_SIZE * 2 ** z;
   const sinLat = Math.sin((lat * Math.PI) / 180);
   const worldX = ((lng + 180) / 360) * worldSize;
   const worldY = (0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI)) * worldSize;
+  return [worldX, worldY];
+}
+
+/** 経緯度を、指定タイルの左上を原点とするピクセル座標に変換する。 */
+export function lngLatToTilePixel(lng: number, lat: number, tile: TileCoords): [number, number] {
+  const [worldX, worldY] = lngLatToWorldPixel(lng, lat, tile.z);
   return [worldX - tile.x * TILE_SIZE, worldY - tile.y * TILE_SIZE];
+}
+
+/** ズームzで経緯度を含むタイルの番号を返す。 */
+export function lngLatToTileCoords(lng: number, lat: number, z: number): TileCoords {
+  const [worldX, worldY] = lngLatToWorldPixel(lng, lat, z);
+  return { z, x: Math.floor(worldX / TILE_SIZE), y: Math.floor(worldY / TILE_SIZE) };
 }
 
 /** レイキャスティング法による点のリング内判定。 */
