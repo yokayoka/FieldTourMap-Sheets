@@ -33,6 +33,19 @@ const layers: LayerDefinition[] = [
     maxZoom: 16,
     defaultVisible: false,
   },
+  {
+    id: "landslide",
+    name: "地すべり（崩壊判読）",
+    type: "overlay",
+    urlTemplate:
+      "https://yokayoka.github.io/FieldTourMap-VectorTiles/tiles/noto2024_rinya_hokubu/landslide/{z}/{x}/{y}.geojson",
+    attribution: "林野庁",
+    opacity: 0.6,
+    minZoom: 14,
+    maxZoom: 16,
+    defaultVisible: false,
+    color: "#e0301e",
+  },
 ];
 
 const tour: TourConfig = {
@@ -221,5 +234,48 @@ test.describe("GeoJSONタイルのオーバーレイ（Requirement 22）", () =>
     await page.locator("#map").click({ position: center });
     await page.waitForTimeout(300);
     await expect(page.locator(".landform-popup")).toHaveCount(0);
+  });
+
+  test("color列を指定したGeoJSONタイルはその色で塗られる（Requirement 22.11）", async ({ page }) => {
+    const center = lngLatToTileCoords(CENTER.lng, CENTER.lat, ZOOM);
+    await page.route(
+      (url) => url.pathname.includes("/FieldTourMap-VectorTiles/"),
+      (route) => {
+        const [z, x, y] = new URL(route.request().url()).pathname
+          .replace(".geojson", "")
+          .split("/")
+          .slice(-3)
+          .map(Number);
+        const headers = { "Access-Control-Allow-Origin": "*" };
+        // 地物の属性は崩壊判読データ（地すべり）と同じ形
+        const body = {
+          ...fanPolygon,
+          features: fanPolygon.features.map((feature) => ({
+            ...feature,
+            properties: { 市町村CD: "204", 地すべりID: 1, 面積_m2: 944.4, 巨石有無: 0 },
+          })),
+        };
+        return z === center.z && x === center.x && y === center.y
+          ? route.fulfill({ status: 200, headers, json: body })
+          : route.fulfill({ status: 404, headers, body: "" });
+      },
+    );
+    await page.goto(viewUrl("landslide"));
+
+    const drawnTile = page.locator(
+      ".geojson-tile-layer canvas.leaflet-tile[data-feature-count='1']",
+    );
+    await expect(drawnTile).toHaveCount(1);
+    // #e0301e = rgb(224, 48, 30) で塗られた画素があること
+    const hasLayerColor = await drawnTile.evaluate((canvas: HTMLCanvasElement) => {
+      const data = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i] === 224 && data[i + 1] === 48 && data[i + 2] === 30 && data[i + 3] > 0) {
+          return true;
+        }
+      }
+      return false;
+    });
+    expect(hasLayerColor).toBe(true);
   });
 });

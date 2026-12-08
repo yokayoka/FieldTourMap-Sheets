@@ -20,7 +20,7 @@
 
 | シート名 | 列 |
 | --- | --- |
-| `Layers` | id, name, type, urlTemplate, attribution, opacity, minZoom, maxZoom, defaultVisible |
+| `Layers` | id, name, type, urlTemplate, attribution, opacity, minZoom, maxZoom, defaultVisible, color（任意） |
 | `Tours` | tourId, title, description, layerIds（カンマ区切り） |
 | `POIs` | tourId, poiId, name, description, lat, lng |
 | `Media` | tourId, poiId, url, caption, type（`photo`または`video`） |
@@ -57,7 +57,11 @@
 - データがあるのはズーム 14〜16 で、整備されていない地域は何も表示されない。ズーム 14 のタイルは 1 枚 600KB を超えることがあるため、`minZoom` は 15 を推奨する。
 - `maxZoom` を 16 より大きくした場合、それより拡大した表示ではズーム 16 のデータが拡大表示される。
 - GeoJSON タイルはオフライン用のキャッシュ対象外である（電波のない場所では表示されない）。
-- 地理院の地形分類以外の GeoJSON タイルは、単色（青）で描画される。
+- 地理院の地形分類以外の GeoJSON タイルは、`color` 列に書いた色（例: `#e0301e`）で描画される。`color` 列がない・空欄の場合は青で描画される。`color` 列は省略してよい（既存のシートはそのまま使える）。
+
+#### 自前の GIS データを GeoJSON タイルにする
+
+GeoPackage 等の自前データは、データ専用リポジトリ [FieldTourMap-VectorTiles](https://github.com/yokayoka/FieldTourMap-VectorTiles) の変換スクリプトで GeoJSON タイルにし、同リポジトリに置いて GitHub Pages で配信する。手順と収録済みデータの URL は同リポジトリの README を参照。
 
 ### ツアー・見学ポイント・ルート
 

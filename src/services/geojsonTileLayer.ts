@@ -10,6 +10,7 @@ import {
   type Position,
   type TileCoords,
 } from "../utils/geojsonGeometry";
+import { normalizeHexColor } from "../utils/color";
 import { GeoJsonTileSource } from "./geojsonTileSource";
 import {
   LANDFORM_NATIVE_MAX_ZOOM,
@@ -17,7 +18,7 @@ import {
   lookupLandformClass,
 } from "./landformClassification";
 
-/** 凡例対応表のないGeoJSONタイル・未知のコードの地物に使う既定色（Requirement 22.4）。 */
+/** color列のないGeoJSONタイル・地形分類の未知のコードの地物に使う既定色（Requirement 22.4, 22.11）。 */
 export const DEFAULT_FEATURE_COLOR = "#3388ff";
 
 type FeatureColorFn = (feature: Feature) => string;
@@ -116,7 +117,10 @@ export class GeoJsonTileLayer extends L.GridLayer {
     });
     this.isLandformClassification = isLandform;
     this.source = source;
-    this.colorOf = isLandform ? landformColor : () => DEFAULT_FEATURE_COLOR;
+    // 地形分類は凡例の配色を優先し、それ以外はシートのcolor列（未指定・不正なら既定色）
+    // で塗る（Requirement 22.3, 22.11）。
+    const layerColor = normalizeHexColor(definition.color) ?? DEFAULT_FEATURE_COLOR;
+    this.colorOf = isLandform ? landformColor : () => layerColor;
     this.nativeMaxZoom = nativeMaxZoom;
   }
 

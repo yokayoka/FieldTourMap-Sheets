@@ -89,6 +89,7 @@ describe("layersToSheet / sheetToLayers", () => {
       "minZoom",
       "maxZoom",
       "defaultVisible",
+      "color",
     ]);
     expect(rows).toHaveLength(3);
   });
@@ -121,6 +122,20 @@ describe("layersToSheet / sheetToLayers", () => {
       ["landform", "地形分類", "overlay", "\thttps://example.com/{z}/{x}/{y}.geojson \n", "国土地理院", "0.6", "15", "16", "FALSE"],
     ];
     expect(sheetToLayers(rows)[0].urlTemplate).toBe("https://example.com/{z}/{x}/{y}.geojson");
+  });
+
+  it("reads the optional color column, and omits color when the column is absent or blank (Requirement 22.11)", () => {
+    const header = ["id", "name", "type", "urlTemplate", "attribution", "opacity", "minZoom", "maxZoom", "defaultVisible"];
+    const row = ["a", "A", "overlay", "https://example.com/{z}/{x}/{y}.geojson", "", "0.6", "14", "16", "FALSE"];
+
+    expect(sheetToLayers([[...header, "color"], [...row, " #e0301e "]])[0].color).toBe("#e0301e");
+    expect(sheetToLayers([[...header, "color"], [...row, ""]])[0]).not.toHaveProperty("color");
+    expect(sheetToLayers([header, row])[0]).not.toHaveProperty("color");
+  });
+
+  it("round-trips a layer with a color", () => {
+    const colored: LayerDefinition[] = [{ ...layers[1], color: "#e0301e" }];
+    expect(sheetToLayers(layersToSheet(colored))).toEqual(colored);
   });
 });
 

@@ -37,6 +37,8 @@ const LAYERS_HEADER = [
   "minZoom",
   "maxZoom",
   "defaultVisible",
+  // 任意列（Requirement 22.11）。読み込み時は列がなくてもよい。
+  "color",
 ] as const;
 const TOURS_HEADER = ["tourId", "title", "description", "layerIds"] as const;
 const POIS_HEADER = ["tourId", "poiId", "name", "description", "lat", "lng"] as const;
@@ -81,6 +83,7 @@ export function layersToSheet(layers: LayerDefinition[]): string[][] {
       minZoom: String(layer.minZoom),
       maxZoom: String(layer.maxZoom),
       defaultVisible: String(layer.defaultVisible),
+      color: layer.color ?? "",
     })),
   );
 }
@@ -101,6 +104,9 @@ export function sheetToLayers(rows: string[][]): LayerDefinition[] {
     // 認識し、CSVエクスポート時には大文字のTRUE/FALSEに正規化するため、大文字小文字
     // を区別せずに判定する。
     defaultVisible: row.defaultVisible.trim().toLowerCase() === "true",
+    // 任意の`color`列（Requirement 22.11）。列がない・空欄ならプロパティ自体を持たせない。
+    // 色としての妥当性は描画側（normalizeHexColor）で判定し、不正なら既定色に倒す。
+    ...(row.color?.trim() ? { color: row.color.trim() } : {}),
   }));
 }
 
