@@ -4,7 +4,7 @@ import { fileURLToPath, URL } from "node:url";
 
 // GitHub Pagesはリポジトリ名のサブパス配下に配信されるため、
 // 本番ビルド時のみ base をリポジトリ名に切り替える（Requirement 12.4）。
-const repoName = "FieldTourMap";
+const repoName = "FieldTourMap-Sheets";
 
 export default defineConfig(({ command }) => ({
   base: command === "build" ? `/${repoName}/` : "/",

@@ -3,7 +3,7 @@
     "collect": {
       "startServerCommand": "npm run preview -- --port 4173 --strictPort",
       "startServerReadyPattern": "Local",
-      "url": ["http://localhost:4173/FieldTourMap/"],
+      "url": ["http://localhost:4173/FieldTourMap-Sheets/"],
       "numberOfRuns": 1,
       "settings": {
         "chromeFlags": "--no-sandbox --disable-gpu --disable-dev-shm-usage",
