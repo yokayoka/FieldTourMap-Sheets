@@ -11,6 +11,7 @@ import {
   type TileCoords,
 } from "../utils/geojsonGeometry";
 import { normalizeHexColor } from "../utils/color";
+import { resolveMaxNativeZoom } from "../utils/nativeZoom";
 import { GeoJsonTileSource } from "./geojsonTileSource";
 import {
   LANDFORM_NATIVE_MAX_ZOOM,
@@ -102,10 +103,11 @@ export class GeoJsonTileLayer extends L.GridLayer {
   constructor(definition: LayerDefinition, source = new GeoJsonTileSource(definition.urlTemplate)) {
     const isLandform = isLandformClassificationUrl(definition.urlTemplate);
     // データが存在するズームより拡大した表示では、そのズームのタイルを拡大して
-    // 表示する（Requirement 22.5）。
-    const nativeMaxZoom = isLandform
-      ? Math.min(LANDFORM_NATIVE_MAX_ZOOM, definition.maxZoom)
-      : definition.maxZoom;
+    // 表示する（Requirement 22.5, 22.13）。
+    const nativeMaxZoom = resolveMaxNativeZoom(
+      definition,
+      isLandform ? LANDFORM_NATIVE_MAX_ZOOM : undefined,
+    );
     super({
       attribution: definition.attribution,
       opacity: definition.opacity,

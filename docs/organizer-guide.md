@@ -20,7 +20,7 @@
 
 | シート名 | 列 |
 | --- | --- |
-| `Layers` | id, name, type, urlTemplate, attribution, opacity, minZoom, maxZoom, defaultVisible, color（任意） |
+| `Layers` | id, name, type, urlTemplate, attribution, opacity, minZoom, maxZoom, defaultVisible, color（任意）, maxNativeZoom（任意） |
 | `Tours` | tourId, title, description, layerIds（カンマ区切り） |
 | `POIs` | tourId, poiId, name, description, lat, lng |
 | `Media` | tourId, poiId, url, caption, type（`photo`または`video`） |
@@ -38,7 +38,8 @@
 - **urlTemplate**: `{z}/{x}/{y}` プレースホルダを含む XYZ 形式の URL（例: `https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png`）
 - **attribution**: 地図の出典表記
 - **opacity**: 0〜1（オーバーレイを重ねて見せたい場合は 0.5〜0.6 程度が目安）
-- **minZoom / maxZoom**: タイル配信元が対応するズーム範囲
+- **minZoom / maxZoom**: 地図上でそのレイヤーを表示するズーム範囲
+- **maxNativeZoom**（任意）: タイルが実際に存在するズームの上限。`maxZoom` をこれより大きくすると、それより拡大した表示ではこのズームのタイルを拡大して表示する（例: ズーム14〜16のタイルを `maxNativeZoom` 16・`maxZoom` 18 で表示）。空欄なら `maxZoom` までタイルを要求する。画像タイル・GeoJSON タイルのどちらにも使える
 - **defaultVisible**: 参加者が最初にアプリを開いたときに表示するか（`true`/`false`。スプレッドシート上で `TRUE`/`FALSE` に変換されてもよい）
 
 `base` のレイヤーが少なくとも 1 つ必要である。タイル URL に `{z}/{x}/{y}` が無い等、形式が不正なレイヤーがあると読み込み時にエラーになる。URL の前後に紛れ込んだ空白・タブは自動的に取り除かれる。

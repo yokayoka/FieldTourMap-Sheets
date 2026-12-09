@@ -39,6 +39,8 @@ const LAYERS_HEADER = [
   "defaultVisible",
   // 任意列（Requirement 22.11）。読み込み時は列がなくてもよい。
   "color",
+  // 任意列（Requirement 22.13）。
+  "maxNativeZoom",
 ] as const;
 const TOURS_HEADER = ["tourId", "title", "description", "layerIds"] as const;
 const POIS_HEADER = ["tourId", "poiId", "name", "description", "lat", "lng"] as const;
@@ -84,6 +86,7 @@ export function layersToSheet(layers: LayerDefinition[]): string[][] {
       maxZoom: String(layer.maxZoom),
       defaultVisible: String(layer.defaultVisible),
       color: layer.color ?? "",
+      maxNativeZoom: layer.maxNativeZoom === undefined ? "" : String(layer.maxNativeZoom),
     })),
   );
 }
@@ -107,7 +110,15 @@ export function sheetToLayers(rows: string[][]): LayerDefinition[] {
     // 任意の`color`列（Requirement 22.11）。列がない・空欄ならプロパティ自体を持たせない。
     // 色としての妥当性は描画側（normalizeHexColor）で判定し、不正なら既定色に倒す。
     ...(row.color?.trim() ? { color: row.color.trim() } : {}),
+    // 任意の`maxNativeZoom`列（Requirement 22.13）。列がない・空欄・数値でなければ持たせない。
+    ...optionalNumber("maxNativeZoom", row.maxNativeZoom),
   }));
+}
+
+function optionalNumber<K extends string>(key: K, cell: string | undefined): Partial<Record<K, number>> {
+  const text = cell?.trim() ?? "";
+  const value = Number(text);
+  return text !== "" && Number.isFinite(value) ? ({ [key]: value } as Record<K, number>) : {};
 }
 
 /**

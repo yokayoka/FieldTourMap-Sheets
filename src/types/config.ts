@@ -17,6 +17,8 @@ export interface LayerDefinition {
   defaultVisible: boolean;
   /** 任意。GeoJSONタイルの描画色（#rgb / #rrggbb、Requirement 22.11）。 */
   color?: string;
+  /** 任意。データが存在するズームの上限。これより拡大した表示ではタイルを拡大する（Requirement 22.13）。 */
+  maxNativeZoom?: number;
 }
 
 export type MediaType = "photo" | "video";

@@ -46,6 +46,20 @@ const layers: LayerDefinition[] = [
     defaultVisible: false,
     color: "#e0301e",
   },
+  {
+    id: "runout-z18",
+    name: "流下域（ズーム18まで）",
+    type: "overlay",
+    urlTemplate:
+      "https://yokayoka.github.io/FieldTourMap-VectorTiles/tiles/noto2024_rinya_hokubu/runout/{z}/{x}/{y}.geojson",
+    attribution: "林野庁",
+    opacity: 0.6,
+    minZoom: 14,
+    maxZoom: 18,
+    maxNativeZoom: 16,
+    defaultVisible: false,
+    color: "#e0301e",
+  },
 ];
 
 const tour: TourConfig = {
@@ -131,12 +145,12 @@ async function mockLandformTiles(page: Page): Promise<string[]> {
   return requested;
 }
 
-function viewUrl(overlay?: string): string {
+function viewUrl(overlay?: string, zoom = ZOOM): string {
   const params = new URLSearchParams({
     project: PROJECT_ID,
     lat: String(CENTER.lat),
     lng: String(CENTER.lng),
-    zoom: String(ZOOM),
+    zoom: String(zoom),
     base: "base",
   });
   if (overlay) params.set("overlay", overlay);
@@ -277,5 +291,33 @@ test.describe("GeoJSONタイルのオーバーレイ（Requirement 22）", () =>
       return false;
     });
     expect(hasLayerColor).toBe(true);
+  });
+
+  test("maxNativeZoom列を指定すると、それより拡大した表示ではそのズームのタイルを拡大して描画する（Requirement 22.13）", async ({
+    page,
+  }) => {
+    const requestedZooms = new Set<number>();
+    const center16 = lngLatToTileCoords(CENTER.lng, CENTER.lat, 16);
+    await page.route(
+      (url) => url.pathname.includes("/FieldTourMap-VectorTiles/"),
+      (route) => {
+        const [z, x, y] = new URL(route.request().url()).pathname
+          .replace(".geojson", "")
+          .split("/")
+          .slice(-3)
+          .map(Number);
+        requestedZooms.add(z);
+        const headers = { "Access-Control-Allow-Origin": "*" };
+        return z === 16 && x === center16.x && y === center16.y
+          ? route.fulfill({ status: 200, headers, json: fanPolygon })
+          : route.fulfill({ status: 404, headers, body: "" });
+      },
+    );
+    await page.goto(viewUrl("runout-z18", 18));
+
+    await expect(
+      page.locator(".geojson-tile-layer canvas.leaflet-tile[data-feature-count='1']"),
+    ).toHaveCount(1);
+    expect([...requestedZooms]).toEqual([16]);
   });
 });

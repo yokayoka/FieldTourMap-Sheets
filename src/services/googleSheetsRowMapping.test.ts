@@ -90,6 +90,7 @@ describe("layersToSheet / sheetToLayers", () => {
       "maxZoom",
       "defaultVisible",
       "color",
+      "maxNativeZoom",
     ]);
     expect(rows).toHaveLength(3);
   });
@@ -136,6 +137,22 @@ describe("layersToSheet / sheetToLayers", () => {
   it("round-trips a layer with a color", () => {
     const colored: LayerDefinition[] = [{ ...layers[1], color: "#e0301e" }];
     expect(sheetToLayers(layersToSheet(colored))).toEqual(colored);
+  });
+
+  it("reads the optional maxNativeZoom column, and omits it when absent, blank or not a number (Requirement 22.13)", () => {
+    const header = ["id", "name", "type", "urlTemplate", "attribution", "opacity", "minZoom", "maxZoom", "defaultVisible"];
+    const row = ["a", "A", "overlay", "https://example.com/{z}/{x}/{y}.geojson", "", "0.6", "14", "18", "FALSE"];
+
+    expect(sheetToLayers([[...header, "maxNativeZoom"], [...row, " 16 "]])[0].maxNativeZoom).toBe(16);
+    expect(sheetToLayers([[...header, "maxNativeZoom"], [...row, ""]])[0]).not.toHaveProperty("maxNativeZoom");
+    expect(sheetToLayers([[...header, "maxNativeZoom"], [...row, "abc"]])[0]).not.toHaveProperty("maxNativeZoom");
+    expect(sheetToLayers([header, row])[0]).not.toHaveProperty("maxNativeZoom");
+  });
+
+  it("writes maxNativeZoom after color and round-trips it", () => {
+    expect(layersToSheet(layers)[0].slice(-2)).toEqual(["color", "maxNativeZoom"]);
+    const limited: LayerDefinition[] = [{ ...layers[1], maxZoom: 18, maxNativeZoom: 16 }];
+    expect(sheetToLayers(layersToSheet(limited))).toEqual(limited);
   });
 });
 

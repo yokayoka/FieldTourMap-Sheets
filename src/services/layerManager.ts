@@ -1,6 +1,7 @@
 import L from "leaflet";
 import type { LayerDefinition } from "../types/config";
 import { detectTileFormat } from "../utils/tileFormat";
+import { resolveMaxNativeZoom } from "../utils/nativeZoom";
 import { GeoJsonTileLayer } from "./geojsonTileLayer";
 
 export interface MapLike {
@@ -35,6 +36,7 @@ function defaultCreateLayer(definition: LayerDefinition): L.Layer {
     opacity: definition.opacity,
     minZoom: definition.minZoom,
     maxZoom: definition.maxZoom,
+    maxNativeZoom: resolveMaxNativeZoom(definition),
   });
 
   // オフライン等でタイル取得に失敗した場合、個別タイルをグレーアウト
